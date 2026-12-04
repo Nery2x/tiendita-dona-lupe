@@ -18,8 +18,11 @@
   </div>
 </header>
 <nav class="menu">
+  <a href="{{ url_for('resumen') }}" class="{{ 'act' if request.endpoint in ('resumen','alertas') }}"><b>📊</b>Resumen</a>
   <a href="{{ url_for('productos') }}" class="{{ 'act' if request.endpoint and request.endpoint.startswith('producto') }}"><b>📦</b>Productos</a>
   <a href="{{ url_for('venta_nueva') }}" class="{{ 'act' if request.endpoint and request.endpoint.startswith('venta') }}"><b>💵</b>Vender</a>
+  <a href="{{ url_for('fiado') }}" class="{{ 'act' if request.endpoint in ('fiado','cliente_detalle') }}"><b>📒</b>Fiado</a>
+  <a href="{{ url_for('proveedores') }}" class="{{ 'act' if request.endpoint=='proveedores' }}"><b>🚚</b>Proveed.</a>
 </nav>
 {% endif %}
 <main>
