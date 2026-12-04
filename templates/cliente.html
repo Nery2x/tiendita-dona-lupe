@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>{{ c.nombre }}</h2>
+<div class="grid"><div class="stat"><span>Debe actualmente</span><strong>{{ c.deuda|dinero }}</strong></div></div>
+<div class="card">
+  <form method="post" action="{{ url_for('movimiento_fiado', cid=c.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label for="monto">Monto ($)</label>
+    <input id="monto" name="monto" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+    <label for="concepto">Nota (opcional)</label>
+    <input id="concepto" name="concepto" maxlength="80" placeholder="Ej. leche y pan">
+    <p class="fila">
+      <button class="btn" name="tipo" value="abono">Registrar abono</button>
+      <button class="btn sec" name="tipo" value="cargo">Registrar fiado</button>
+    </p>
+  </form>
+</div>
+<div class="card tabla-scroll">
+  <h3>Historial</h3>
+  {% if movs %}<table><tr><th>Fecha</th><th>Detalle</th><th class="num">Monto</th></tr>
+  {% for m in movs %}<tr><td>{{ m.fecha[:16] }}</td><td>{{ m.concepto }}</td><td class="num" style="color:var({{ '--err' if m.tipo=='cargo' else '--ok' }})">{{ '+' if m.tipo=='cargo' else '−' }}{{ m.monto|dinero }}</td></tr>{% endfor %}
+  </table>{% else %}<p class="mut">Sin movimientos.</p>{% endif %}
+</div>
+<a href="{{ url_for('fiado') }}">← Volver a fiado</a>
+{% endblock %}

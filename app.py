@@ -325,9 +325,183 @@ def venta_detalle(vid):
     return render_template("venta_detalle.html", v=v, items=items)
 
 
+# -------------------------------------------------------------------- fiado
+SQL_DEUDA = """COALESCE((SELECT SUM(CASE tipo WHEN 'cargo' THEN monto ELSE -monto END)
+                          FROM movimientos_fiado m WHERE m.cliente_id = c.id), 0)"""
+
+
+def obtener_cliente(cid):
+    c = get_db().execute(f"SELECT c.*, ROUND({SQL_DEUDA}, 2) AS deuda FROM clientes c WHERE id=?",
+                         (cid,)).fetchone()
+    if c is None:
+        abort(404)
+    return c
+
+
+@app.route("/fiado")
+def fiado():
+    filas = get_db().execute(
+        f"SELECT c.*, ROUND({SQL_DEUDA}, 2) AS deuda FROM clientes c ORDER BY deuda DESC, nombre").fetchall()
+    total = sum(f["deuda"] for f in filas)
+    return render_template("fiado.html", clientes=filas, total=total)
+
+
+@app.post("/fiado/nuevo")
+def cliente_nuevo():
+    nombre = texto(request.form.get("nombre"), 60)
+    telefono = texto(request.form.get("telefono"), 20)
+    if not nombre:
+        flash("Escribe el nombre del cliente.", "error")
+        return redirect(url_for("fiado"))
+    db = get_db()
+    cur = db.execute("INSERT INTO clientes (nombre, telefono) VALUES (?,?)", (nombre, telefono))
+    db.commit()
+    flash("Cliente agregado.", "ok")
+    return redirect(url_for("cliente_detalle", cid=cur.lastrowid))
+
+
+@app.route("/fiado/<int:cid>")
+def cliente_detalle(cid):
+    c = obtener_cliente(cid)
+    movs = get_db().execute("SELECT * FROM movimientos_fiado WHERE cliente_id=? ORDER BY id DESC",
+                            (cid,)).fetchall()
+    return render_template("cliente.html", c=c, movs=movs)
+
+
+@app.post("/fiado/<int:cid>/movimiento")
+def movimiento_fiado(cid):
+    c = obtener_cliente(cid)
+    tipo = request.form.get("tipo")
+    monto = numero(request.form.get("monto"), minimo=0.01)
+    concepto = texto(request.form.get("concepto"), 80)
+    if tipo not in ("cargo", "abono") or monto is None:
+        flash("El monto debe ser un número mayor a 0.", "error")
+    elif tipo == "abono" and monto > c["deuda"] + 0.001:
+        flash(f"El abono no puede ser mayor que la deuda ({dinero(c['deuda'])}).", "error")
+    else:
+        db = get_db()
+        db.execute("""INSERT INTO movimientos_fiado (cliente_id, tipo, monto, concepto, fecha)
+                      VALUES (?,?,?,?,?)""",
+                   (cid, tipo, monto, concepto or ("Abono" if tipo == "abono" else "Fiado"), ahora()))
+        db.commit()
+        flash("Abono registrado." if tipo == "abono" else "Fiado registrado.", "ok")
+    return redirect(url_for("cliente_detalle", cid=cid))
+
+
+# ------------------------------------------------------------------ alertas
+@app.route("/alertas", methods=["GET", "POST"])
+def alertas():
+    db = get_db()
+    if request.method == "POST":
+        n = numero(request.form.get("umbral"), minimo=1, entero=True, maximo=10_000)
+        if n is None:
+            flash("Escribe un número entero mayor a 0.", "error")
+        else:
+            db.execute("INSERT INTO config (clave, valor) VALUES ('umbral', ?) "
+                       "ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor", (str(n),))
+            db.commit()
+            flash("Listo, la alerta se actualizó.", "ok")
+        return redirect(url_for("alertas"))
+    umbral = umbral_bajo()
+    bajos = db.execute("SELECT * FROM productos WHERE activo=1 AND existencia < ? ORDER BY existencia, nombre",
+                       (umbral,)).fetchall()
+    return render_template("alertas.html", bajos=bajos, umbral=umbral)
+
+
+# ------------------------------------------------------------------ resumen
+def calcular_resumen(dia):
+    db = get_db()
+    ini, fin = dia + " 00:00:00", dia + " 23:59:59"
+    v = db.execute("SELECT COUNT(*) n, COALESCE(SUM(total),0) t FROM ventas WHERE fecha BETWEEN ? AND ?",
+                   (ini, fin)).fetchone()
+    top = db.execute("""SELECT p.nombre, SUM(i.cantidad) AS cantidad, SUM(i.cantidad*i.precio_unitario) AS importe
+                        FROM venta_items i JOIN ventas v ON v.id=i.venta_id
+                        JOIN productos p ON p.id=i.producto_id
+                        WHERE v.fecha BETWEEN ? AND ? GROUP BY p.id
+                        ORDER BY cantidad DESC, p.nombre LIMIT 5""", (ini, fin)).fetchall()
+    mov = db.execute("""SELECT tipo, COALESCE(SUM(monto),0) t FROM movimientos_fiado
+                        WHERE fecha BETWEEN ? AND ? GROUP BY tipo""", (ini, fin)).fetchall()
+    por_tipo = {m["tipo"]: m["t"] for m in mov}
+    pendiente = db.execute(f"SELECT COALESCE(SUM({SQL_DEUDA}),0) t FROM clientes c").fetchone()["t"]
+    return {"dia": dia, "ventas": v["n"], "total": round(v["t"], 2), "top": top,
+            "fiado_dado": por_tipo.get("cargo", 0), "abonos": por_tipo.get("abono", 0),
+            "por_cobrar": round(pendiente, 2)}
+
+
+def dia_pedido():
+    d = request.args.get("fecha", "")
+    return d if fecha_valida(d) else hoy()
+
+
+@app.route("/resumen")
+def resumen():
+    r = calcular_resumen(dia_pedido())
+    bajos = get_db().execute("SELECT COUNT(*) n FROM productos WHERE activo=1 AND existencia < ?",
+                             (umbral_bajo(),)).fetchone()["n"]
+    return render_template("resumen.html", r=r, bajos=bajos)
+
+
+@app.route("/resumen.csv")
+def resumen_csv():
+    r = calcular_resumen(dia_pedido())
+    salida = io.StringIO()
+    w = csv.writer(salida)
+    w.writerow(["Resumen del día", r["dia"]])
+    w.writerow(["Total vendido", r["total"]])
+    w.writerow(["Número de ventas", r["ventas"]])
+    w.writerow(["Fiado otorgado", r["fiado_dado"]])
+    w.writerow(["Abonos recibidos", r["abonos"]])
+    w.writerow([])
+    w.writerow(["Producto más vendido", "Cantidad", "Importe"])
+    for t in r["top"]:
+        w.writerow([t["nombre"], t["cantidad"], t["importe"]])
+    return Response("\ufeff" + salida.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=resumen-{r['dia']}.csv"})
+
+
+# -------------------------------------------------------------- proveedores
+# Imprevisto del día 3 (versión reducida): nombre, monto y fecha de pago.
+@app.route("/proveedores", methods=["GET", "POST"])
+def proveedores():
+    db = get_db()
+    if request.method == "POST":
+        nombre = texto(request.form.get("nombre"), 60)
+        concepto = texto(request.form.get("concepto"), 80)
+        monto = numero(request.form.get("monto"))
+        fecha = request.form.get("fecha_pago", "")
+        if not nombre or monto is None or not fecha_valida(fecha):
+            flash("Revisa los datos: nombre, monto (número) y fecha de pago.", "error")
+        else:
+            db.execute("INSERT INTO proveedores (nombre, concepto, monto, fecha_pago) VALUES (?,?,?,?)",
+                       (nombre, concepto, monto, fecha))
+            db.commit()
+            flash("Pago a proveedor registrado.", "ok")
+            return redirect(url_for("proveedores"))
+    filas = db.execute("SELECT * FROM proveedores ORDER BY pagado, fecha_pago").fetchall()
+    return render_template("proveedores.html", filas=filas)
+
+
+@app.post("/proveedores/<int:pid>/pagado")
+def proveedor_pagado(pid):
+    db = get_db()
+    db.execute("UPDATE proveedores SET pagado=1 WHERE id=?", (pid,))
+    db.commit()
+    flash("Marcado como pagado.", "ok")
+    return redirect(url_for("proveedores"))
+
+
+@app.post("/proveedores/<int:pid>/eliminar")
+def proveedor_eliminar(pid):
+    db = get_db()
+    db.execute("DELETE FROM proveedores WHERE id=?", (pid,))
+    db.commit()
+    flash("Registro eliminado.", "ok")
+    return redirect(url_for("proveedores"))
+
+
 @app.route("/")
 def inicio():
-    return redirect(url_for("productos"))
+    return redirect(url_for("resumen"))
 
 
 if __name__ == "__main__":
