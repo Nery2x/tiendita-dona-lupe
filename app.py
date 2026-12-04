@@ -110,10 +110,11 @@ def clave_secreta():
         return f.read().strip()
 
 
+app.secret_key = clave_secreta()     # debe existir antes de la primera petición
+
+
 @app.before_request
 def proteger():
-    if not app.secret_key:
-        app.secret_key = clave_secreta()
     # 1) Todas las páginas (menos login y archivos estáticos) piden sesión
     if request.endpoint not in ("login", "static") and "usuario_id" not in session:
         return redirect(url_for("login"))
