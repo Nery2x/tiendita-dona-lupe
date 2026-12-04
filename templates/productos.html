@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Productos</h2>
+<div class="card">
+  <form method="get" class="fila">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar producto por nombre…" aria-label="Buscar producto">
+    <button class="btn fijo">Buscar</button>
+    <a class="btn sec fijo" href="{{ url_for('producto_nuevo') }}">+ Agregar</a>
+  </form>
+</div>
+<div class="card tabla-scroll">
+{% if productos %}
+<table>
+  <tr><th>Producto</th><th class="num">Precio</th><th class="num">Existencia</th><th></th></tr>
+  {% for p in productos %}
+  <tr>
+    <td>{{ p.nombre }}{% if p.existencia == 0 %} <span class="alerta rojo">Agotado</span>{% elif p.existencia < umbral %} <span class="alerta">Bajo</span>{% endif %}</td>
+    <td class="num">{{ p.precio|dinero }}</td>
+    <td class="num">{{ p.existencia }}</td>
+    <td class="num fila" style="justify-content:flex-end;flex-wrap:nowrap">
+      <a class="btn mini sec fijo" href="{{ url_for('producto_editar', pid=p.id) }}">Editar</a>
+      <form method="post" action="{{ url_for('producto_eliminar', pid=p.id) }}" data-confirmar="¿Eliminar {{ p.nombre }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini rojo fijo">Borrar</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="mut">{% if q %}No hay productos con ese nombre.{% else %}Aún no hay productos. Agrega el primero.{% endif %}</p>{% endif %}
+</div>
+{% endblock %}

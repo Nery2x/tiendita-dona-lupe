@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Tiendita de Doña Lupe{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+{% if session.usuario_id %}
+<header class="top">
+  <h1>🛒 Tiendita de Doña Lupe</h1>
+  <div class="acc">
+    <button type="button" data-alternar="letra" aria-label="Letra grande">A+</button>
+    <button type="button" data-alternar="tema" aria-label="Modo oscuro">🌙</button>
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button>Salir</button></form>
+  </div>
+</header>
+<nav class="menu">
+  <a href="{{ url_for('productos') }}" class="{{ 'act' if request.endpoint and request.endpoint.startswith('producto') }}"><b>📦</b>Productos</a>
+</nav>
+{% endif %}
+<main>
+{% for cat, m in get_flashed_messages(with_categories=true) %}<div class="msg {{ cat }}" role="status">{{ m }}</div>{% endfor %}
+{% block contenido %}{% endblock %}
+</main>
+</body>
+</html>
