@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Últimas ventas</h2>
+<div class="card tabla-scroll">
+{% if ventas %}
+<table><tr><th>#</th><th>Fecha</th><th>Cliente</th><th class="num">Total</th></tr>
+{% for v in ventas %}<tr><td><a href="{{ url_for('venta_detalle', vid=v.id) }}">{{ v.id }}</a></td><td>{{ v.fecha }}</td><td>{{ v.cliente or '—' }}</td><td class="num">{{ v.total|dinero }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="mut">Todavía no hay ventas.</p>{% endif %}
+</div>
+<a class="btn" href="{{ url_for('venta_nueva') }}">Nueva venta</a>
+{% endblock %}

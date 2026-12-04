@@ -19,6 +19,7 @@
 </header>
 <nav class="menu">
   <a href="{{ url_for('productos') }}" class="{{ 'act' if request.endpoint and request.endpoint.startswith('producto') }}"><b>📦</b>Productos</a>
+  <a href="{{ url_for('venta_nueva') }}" class="{{ 'act' if request.endpoint and request.endpoint.startswith('venta') }}"><b>💵</b>Vender</a>
 </nav>
 {% endif %}
 <main>

@@ -234,6 +234,97 @@ def producto_eliminar(pid):
     return redirect(url_for("productos"))
 
 
+# ------------------------------------------------------------------- ventas
+def leer_items_venta(db):
+    """Lee y valida las líneas del formulario de venta.
+    Devuelve (lista de (producto, cantidad), error)."""
+    ids = request.form.getlist("producto_id")
+    cants = request.form.getlist("cantidad")
+    juntos = {}                                   # si repiten un producto, se suman
+    for pid_txt, cant_txt in zip(ids, cants):
+        if not pid_txt:
+            continue
+        pid = numero(pid_txt, minimo=1, entero=True)
+        cant = numero(cant_txt, minimo=1, entero=True, maximo=10_000)
+        if pid is None or cant is None:
+            return None, "Revisa las cantidades: deben ser números enteros mayores a 0."
+        juntos[pid] = juntos.get(pid, 0) + cant
+    if not juntos:
+        return None, "Agrega al menos un producto a la venta."
+    items = []
+    for pid, cant in juntos.items():
+        p = db.execute("SELECT * FROM productos WHERE id=? AND activo=1", (pid,)).fetchone()
+        if p is None:
+            return None, "Uno de los productos ya no existe."
+        if cant > p["existencia"]:
+            return None, f"No alcanza {p['nombre']}: quedan {p['existencia']}."
+        items.append((p, cant))
+    return items, None
+
+
+@app.route("/ventas")
+def ventas():
+    filas = get_db().execute(
+        """SELECT v.*, c.nombre AS cliente FROM ventas v
+           LEFT JOIN clientes c ON c.id = v.cliente_id
+           ORDER BY v.id DESC LIMIT 50""").fetchall()
+    return render_template("ventas.html", ventas=filas)
+
+
+@app.route("/ventas/nueva", methods=["GET", "POST"])
+def venta_nueva():
+    db = get_db()
+    if request.method == "POST":
+        try:
+            db.execute("BEGIN IMMEDIATE")           # evita vender dos veces la misma existencia
+            items, error = leer_items_venta(db)
+            cliente_id = None
+            if not error and request.form.get("cliente_id"):
+                cliente_id = numero(request.form["cliente_id"], minimo=1, entero=True)
+                if cliente_id is None or not db.execute(
+                        "SELECT 1 FROM clientes WHERE id=?", (cliente_id,)).fetchone():
+                    error = "El cliente elegido no existe."
+            if error:
+                db.rollback()
+                flash(error, "error")
+            else:
+                total = round(sum(p["precio"] * c for p, c in items), 2)
+                cur = db.execute("INSERT INTO ventas (fecha, total, cliente_id) VALUES (?,?,?)",
+                                 (ahora(), total, cliente_id))
+                venta_id = cur.lastrowid
+                for p, c in items:
+                    db.execute("""INSERT INTO venta_items (venta_id, producto_id, cantidad, precio_unitario)
+                                  VALUES (?,?,?,?)""", (venta_id, p["id"], c, p["precio"]))
+                    db.execute("UPDATE productos SET existencia = existencia - ? WHERE id=?",
+                               (c, p["id"]))
+                if cliente_id:                        # venta fiada: queda como deuda
+                    db.execute("""INSERT INTO movimientos_fiado
+                                  (cliente_id, tipo, monto, concepto, fecha, venta_id)
+                                  VALUES (?, 'cargo', ?, ?, ?, ?)""",
+                               (cliente_id, total, f"Venta #{venta_id}", ahora(), venta_id))
+                db.commit()
+                flash(f"Venta #{venta_id} registrada por {dinero(total)}.", "ok")
+                return redirect(url_for("venta_detalle", vid=venta_id))
+        except sqlite3.Error:
+            db.rollback()
+            flash("No se pudo guardar la venta. Inténtalo otra vez.", "error")
+    lista = db.execute("SELECT * FROM productos WHERE activo=1 AND existencia>0 ORDER BY nombre").fetchall()
+    clientes = db.execute("SELECT * FROM clientes ORDER BY nombre").fetchall()
+    return render_template("venta_form.html", productos=lista, clientes=clientes)
+
+
+@app.route("/ventas/<int:vid>")
+def venta_detalle(vid):
+    db = get_db()
+    v = db.execute("""SELECT v.*, c.nombre AS cliente FROM ventas v
+                      LEFT JOIN clientes c ON c.id=v.cliente_id WHERE v.id=?""", (vid,)).fetchone()
+    if v is None:
+        abort(404)
+    items = db.execute("""SELECT i.*, p.nombre FROM venta_items i
+                          JOIN productos p ON p.id=i.producto_id WHERE i.venta_id=?""", (vid,)).fetchall()
+    return render_template("venta_detalle.html", v=v, items=items)
+
+
 @app.route("/")
 def inicio():
     return redirect(url_for("productos"))
