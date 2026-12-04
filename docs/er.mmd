@@ -1,0 +1,41 @@
+erDiagram
+    USUARIOS { int id PK
+      text usuario UK
+      text password_hash }
+    PRODUCTOS { int id PK
+      text nombre
+      real precio
+      int existencia
+      int activo }
+    CLIENTES { int id PK
+      text nombre
+      text telefono }
+    VENTAS { int id PK
+      text fecha
+      real total
+      int cliente_id FK }
+    VENTA_ITEMS { int id PK
+      int venta_id FK
+      int producto_id FK
+      int cantidad
+      real precio_unitario }
+    MOVIMIENTOS_FIADO { int id PK
+      int cliente_id FK
+      text tipo
+      real monto
+      text concepto
+      text fecha
+      int venta_id FK }
+    PROVEEDORES { int id PK
+      text nombre
+      text concepto
+      real monto
+      text fecha_pago
+      int pagado }
+    CONFIG { text clave PK
+      text valor }
+    CLIENTES ||--o{ VENTAS : "fía (opcional)"
+    VENTAS ||--|{ VENTA_ITEMS : contiene
+    PRODUCTOS ||--o{ VENTA_ITEMS : "se vende en"
+    CLIENTES ||--o{ MOVIMIENTOS_FIADO : tiene
+    VENTAS |o--o| MOVIMIENTOS_FIADO : "genera cargo"
