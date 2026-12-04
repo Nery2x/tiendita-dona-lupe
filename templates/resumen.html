@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Resumen del día</h2>
+<form method="get" class="card fila no-print">
+  <input type="date" name="fecha" value="{{ r.dia }}" max="{{ hoy }}" aria-label="Fecha" style="max-width:200px">
+  <button class="btn fijo">Ver</button>
+  <a class="btn sec fijo" href="{{ url_for('resumen_csv', fecha=r.dia) }}">CSV</a>
+  <button type="button" class="btn sec fijo" onclick="window.print()">PDF / Imprimir</button>
+</form>
+<p class="mut">Fecha: {{ r.dia }}</p>
+<div class="grid">
+  <div class="stat"><span>Total vendido</span><strong>{{ r.total|dinero }}</strong></div>
+  <div class="stat"><span>Número de ventas</span><strong>{{ r.ventas }}</strong></div>
+  <div class="stat"><span>Fiado del día</span><strong>{{ r.fiado_dado|dinero }}</strong></div>
+  <div class="stat"><span>Abonos del día</span><strong>{{ r.abonos|dinero }}</strong></div>
+  <div class="stat"><span>Te deben en total</span><strong>{{ r.por_cobrar|dinero }}</strong></div>
+</div>
+{% if bajos %}<a class="msg error no-print" style="display:block;text-decoration:none" href="{{ url_for('alertas') }}">⚠️ {{ bajos }} producto(s) con poco inventario. Ver cuáles →</a>{% endif %}
+<div class="card tabla-scroll">
+  <h3>Productos más vendidos</h3>
+  {% if r.top %}<table><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Importe</th></tr>
+  {% for t in r.top %}<tr><td>{{ t.nombre }}</td><td class="num">{{ t.cantidad }}</td><td class="num">{{ t.importe|dinero }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="mut">No hubo ventas este día.</p>{% endif %}
+</div>
+{% endblock %}
