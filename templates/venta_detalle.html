@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Venta #{{ v.id }}</h2>
+<div class="card">
+  <p class="mut">{{ v.fecha }}{% if v.cliente %} · Fiada a <strong>{{ v.cliente }}</strong>{% endif %}</p>
+  <div class="tabla-scroll"><table>
+    <tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Importe</th></tr>
+    {% for i in items %}<tr><td>{{ i.nombre }}</td><td class="num">{{ i.cantidad }}</td><td class="num">{{ i.precio_unitario|dinero }}</td><td class="num">{{ (i.cantidad*i.precio_unitario)|dinero }}</td></tr>{% endfor %}
+  </table></div>
+  <p class="total-venta">Total: {{ v.total|dinero }}</p>
+  <a class="btn" href="{{ url_for('venta_nueva') }}">Nueva venta</a>
+  <a class="btn sec" href="{{ url_for('ventas') }}">Ver ventas</a>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Nueva venta</h2>
+{% if not productos %}
+<div class="card"><p>No hay productos con existencia. <a href="{{ url_for('producto_nuevo') }}">Agrega productos</a> primero.</p></div>
+{% else %}
+<form method="post" class="card" id="form-venta">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div id="lineas"></div>
+  <button type="button" class="btn sec mini" id="mas">+ Otro producto</button>
+  <div class="total-venta">Total: <span id="total">$0.00</span></div>
+  <label for="cliente_id">¿Se fía? (opcional)</label>
+  <select id="cliente_id" name="cliente_id">
+    <option value="">No, paga ahora</option>
+    {% for c in clientes %}<option value="{{ c.id }}">Fiar a {{ c.nombre }}</option>{% endfor %}
+  </select>
+  <p><button class="btn" style="width:100%">Registrar venta</button></p>
+</form>
+<template id="plantilla">
+  <div class="item-venta">
+    <select name="producto_id" aria-label="Producto">
+      <option value="">Elige producto…</option>
+      {% for p in productos %}<option value="{{ p.id }}" data-precio="{{ p.precio }}" data-max="{{ p.existencia }}">{{ p.nombre }} ({{ p.precio|dinero }}) · hay {{ p.existencia }}</option>{% endfor %}
+    </select>
+    <input name="cantidad" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Cantidad">
+    <button type="button" class="btn mini rojo quitar" aria-label="Quitar">✕</button>
+  </div>
+</template>
+<script>
+(function(){
+  var cont=document.getElementById("lineas"), tpl=document.getElementById("plantilla");
+  function nueva(){ cont.appendChild(tpl.content.cloneNode(true)); }
+  function total(){
+    var t=0;
+    cont.querySelectorAll(".item-venta").forEach(function(l){
+      var o=l.querySelector("select").selectedOptions[0], q=parseInt(l.querySelector("input").value,10)||0;
+      if(o&&o.dataset.precio) t+=parseFloat(o.dataset.precio)*q;
+    });
+    document.getElementById("total").textContent="$"+t.toLocaleString("es-MX",{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  document.getElementById("mas").onclick=nueva;
+  cont.addEventListener("input",total); cont.addEventListener("change",total);
+  cont.addEventListener("click",function(e){
+    if(e.target.classList.contains("quitar")&&cont.children.length>1){e.target.closest(".item-venta").remove();total();}
+  });
+  nueva();
+})();
+</script>
+{% endif %}
+{% endblock %}
