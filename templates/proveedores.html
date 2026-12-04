@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Pagos a proveedores</h2>
+<div class="card tabla-scroll">
+{% if filas %}
+<table><tr><th>Proveedor</th><th>Pagar el</th><th class="num">Monto</th><th></th></tr>
+{% for f in filas %}
+<tr>
+  <td>{{ f.nombre }}{% if f.concepto %}<br><span class="mut">{{ f.concepto }}</span>{% endif %}</td>
+  <td>{{ f.fecha_pago }}{% if f.pagado %} <span class="alerta" style="background:var(--okbg);color:var(--ok)">Pagado</span>{% elif f.fecha_pago < hoy %} <span class="alerta rojo">Vencido</span>{% elif f.fecha_pago == hoy %} <span class="alerta">Hoy</span>{% endif %}</td>
+  <td class="num">{{ f.monto|dinero }}</td>
+  <td class="fila" style="flex-wrap:nowrap;justify-content:flex-end">
+    {% if not f.pagado %}<form method="post" action="{{ url_for('proveedor_pagado', pid=f.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini fijo">Pagado</button></form>{% endif %}
+    <form method="post" action="{{ url_for('proveedor_eliminar', pid=f.id) }}" data-confirmar="¿Borrar este registro?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini rojo fijo">Borrar</button></form>
+  </td>
+</tr>
+{% endfor %}</table>
+{% else %}<p class="mut">No hay pagos pendientes.</p>{% endif %}
+</div>
+<form method="post" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h3>Registrar pago pendiente</h3>
+  <label for="nombre">Proveedor</label><input id="nombre" name="nombre" required maxlength="60">
+  <label for="concepto">Concepto (opcional)</label><input id="concepto" name="concepto" maxlength="80" placeholder="Ej. refrescos">
+  <label for="monto">Monto a pagar ($)</label><input id="monto" name="monto" type="number" step="0.01" min="0" inputmode="decimal" required>
+  <label for="fecha_pago">Fecha límite de pago</label><input id="fecha_pago" name="fecha_pago" type="date" required>
+  <p><button class="btn">Guardar</button></p>
+</form>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Fiado</h2>
+<div class="grid"><div class="stat"><span>Total que te deben</span><strong>{{ total|dinero }}</strong></div></div>
+<div class="card tabla-scroll">
+{% if clientes %}
+<table><tr><th>Cliente</th><th class="num">Debe</th></tr>
+{% for c in clientes %}<tr><td><a href="{{ url_for('cliente_detalle', cid=c.id) }}">{{ c.nombre }}</a>{% if c.telefono %}<br><span class="mut">{{ c.telefono }}</span>{% endif %}</td><td class="num"><strong>{{ c.deuda|dinero }}</strong></td></tr>{% endfor %}
+</table>
+{% else %}<p class="mut">Aún no hay clientes con fiado.</p>{% endif %}
+</div>
+<form method="post" action="{{ url_for('cliente_nuevo') }}" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h3>Agregar cliente</h3>
+  <label for="nombre">Nombre</label><input id="nombre" name="nombre" required maxlength="60">
+  <label for="telefono">Teléfono (opcional)</label><input id="telefono" name="telefono" maxlength="20" inputmode="tel">
+  <p><button class="btn">Agregar</button></p>
+</form>
+{% endblock %}

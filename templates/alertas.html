@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h2>Alerta de bajo inventario</h2>
+<form method="post" class="card fila">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label for="umbral" style="margin:0;flex:2 1 200px">Avisar cuando queden menos de:</label>
+  <input id="umbral" name="umbral" type="number" min="1" step="1" value="{{ umbral }}" style="max-width:110px">
+  <button class="btn fijo">Guardar</button>
+</form>
+<div class="card tabla-scroll">
+{% if bajos %}
+<table><tr><th>Producto</th><th class="num">Quedan</th></tr>
+{% for p in bajos %}<tr><td><a href="{{ url_for('producto_editar', pid=p.id) }}">{{ p.nombre }}</a></td><td class="num">{% if p.existencia==0 %}<span class="alerta rojo">Agotado</span>{% else %}<span class="alerta">{{ p.existencia }}</span>{% endif %}</td></tr>{% endfor %}
+</table>
+{% else %}<p>✅ Todo bien: ningún producto tiene menos de {{ umbral }}.</p>{% endif %}
+</div>
+{% endblock %}
