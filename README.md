@@ -16,7 +16,7 @@ python app.py                      # abre http://localhost:5000
 ```
 
 Si no corres `seed.py`, la base se crea vacía al iniciar con el usuario **lupe** / contraseña **lupe1234**.
-> ⚠️ Cambia esa contraseña antes de usar el sistema de verdad: `python -c "from app import *; init_db()"` crea el usuario inicial solo si no existe; para cambiarla borra `instance/tiendita.db` e inicia con `init_db('lupe','tu-clave')` o edita el hash con la consola de SQLite.
+> ⚠️ Cambia esa contraseña antes de usar el sistema de verdad: `python cambiar_password.py`.
 
 Para ver la app en tu celular, conéctalo a la misma red Wi-Fi y abre `http://IP-DE-LA-COMPUTADORA:5000`.
 
@@ -45,6 +45,7 @@ Detalle en [`docs/PRUEBAS.md`](docs/PRUEBAS.md).
 app.py            rutas, validaciones y lógica
 schema.sql        tablas de la base de datos
 seed.py           datos de ejemplo
+cambiar_password.py  cambia la contraseña de la dueña
 templates/        pantallas (HTML)
 static/           estilos y JavaScript
 tests/            pruebas automáticas
