@@ -8,7 +8,7 @@ header.top h1{font-size:1.05rem;margin:0}
 header.top .acc{display:flex;gap:.4rem;align-items:center}
 header.top button{background:transparent;color:inherit;border:1px solid currentColor;border-radius:8px;padding:.3rem .6rem;font-size:.85rem;cursor:pointer;min-height:36px}
 nav.menu{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);z-index:5}
-nav.menu a{flex:1;text-align:center;padding:.6rem .1rem;font-size:.78rem;color:var(--mut);text-decoration:none;min-height:56px}
+nav.menu a{flex:1;text-align:center;padding:.6rem .1rem;font-size:12px;color:var(--mut);text-decoration:none;min-height:56px}
 nav.menu a b{display:block;font-size:1.3rem;line-height:1.2}
 nav.menu a.act{color:var(--pri);font-weight:700}
 main{max-width:860px;margin:0 auto;padding:1rem}
@@ -28,6 +28,7 @@ input,select{width:100%;padding:.7rem;font-size:1rem;border:1px solid var(--bd);
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.55rem .4rem;border-bottom:1px solid var(--bd);vertical-align:middle}
 th{font-size:.8rem;color:var(--mut);text-transform:uppercase}
 td.num,th.num{text-align:right}
+.acciones{display:flex;flex-direction:column;gap:.3rem;align-items:flex-end}
 .tabla-scroll{overflow-x:auto}
 .msg{padding:.7rem 1rem;border-radius:8px;margin-bottom:.8rem}.msg.ok{background:var(--okbg);color:var(--ok)}.msg.error{background:var(--errbg);color:var(--err)}
 .alerta{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:.15rem .5rem;font-size:.8rem;font-weight:700;white-space:nowrap}

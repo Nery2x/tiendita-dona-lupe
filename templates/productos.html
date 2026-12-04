@@ -17,10 +17,10 @@
     <td>{{ p.nombre }}{% if p.existencia == 0 %} <span class="alerta rojo">Agotado</span>{% elif p.existencia < umbral %} <span class="alerta">Bajo</span>{% endif %}</td>
     <td class="num">{{ p.precio|dinero }}</td>
     <td class="num">{{ p.existencia }}</td>
-    <td class="num fila" style="justify-content:flex-end;flex-wrap:nowrap">
+    <td class="num"><div class="acciones">
       <a class="btn mini sec fijo" href="{{ url_for('producto_editar', pid=p.id) }}">Editar</a>
       <form method="post" action="{{ url_for('producto_eliminar', pid=p.id) }}" data-confirmar="¿Eliminar {{ p.nombre }}?">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini rojo fijo">Borrar</button></form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini rojo fijo">Borrar</button></form></div>
     </td>
   </tr>
   {% endfor %}

@@ -9,9 +9,9 @@
   <td>{{ f.nombre }}{% if f.concepto %}<br><span class="mut">{{ f.concepto }}</span>{% endif %}</td>
   <td>{{ f.fecha_pago }}{% if f.pagado %} <span class="alerta" style="background:var(--okbg);color:var(--ok)">Pagado</span>{% elif f.fecha_pago < hoy %} <span class="alerta rojo">Vencido</span>{% elif f.fecha_pago == hoy %} <span class="alerta">Hoy</span>{% endif %}</td>
   <td class="num">{{ f.monto|dinero }}</td>
-  <td class="fila" style="flex-wrap:nowrap;justify-content:flex-end">
+  <td class="num"><div class="acciones">
     {% if not f.pagado %}<form method="post" action="{{ url_for('proveedor_pagado', pid=f.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini fijo">Pagado</button></form>{% endif %}
-    <form method="post" action="{{ url_for('proveedor_eliminar', pid=f.id) }}" data-confirmar="¿Borrar este registro?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini rojo fijo">Borrar</button></form>
+    <form method="post" action="{{ url_for('proveedor_eliminar', pid=f.id) }}" data-confirmar="¿Borrar este registro?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn mini rojo fijo">Borrar</button></form></div>
   </td>
 </tr>
 {% endfor %}</table>
